@@ -132,6 +132,7 @@ export async function getProvider(post: string, signal: AbortSignal) {
     response = await open(endpoint, signal, apiKey);
   }
   if (response.statusCode !== 200) {
+    console.error("TikWM request failed", { status: response.statusCode, authenticated: Boolean(apiKey) });
     response.destroy();
     if (apiKey && [401, 403].includes(response.statusCode ?? 0)) {
       throw new InputError("Kunci API TikWM di server ditolak.", 502);
