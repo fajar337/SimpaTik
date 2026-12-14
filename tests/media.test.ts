@@ -97,9 +97,12 @@ test("FFmpeg membuat audio, slideshow, dan pasangan Live Photo dengan waktu foto
   assert.equal(motion.mime, "image/jpeg");
   const combined = await readFile(motion.path);
   const metadata = combined.toString("latin1");
-  assert.match(metadata, /Camera:MotionPhoto="1" Camera:MotionPhotoVersion="1" Camera:MotionPhotoPresentationTimestampUs="400000"/);
+  assert.match(metadata, /GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MotionPhotoPresentationTimestampUs="400000"/);
+  assert.match(metadata, /GCamera:MicroVideoVersion="1" GCamera:MicroVideo="1" GCamera:MicroVideoOffset="\d+"/);
+  assert.equal(combined.toString("ascii", 6, 12), "Exif\0\0");
   const motionVideo = /Item:Mime="video\/mp4" Item:Semantic="MotionPhoto" Item:Length="(\d+)"/.exec(metadata);
   assert.ok(motionVideo);
+  assert.equal(Number(/GCamera:MicroVideoOffset="(\d+)"/.exec(metadata)?.[1]), Number(motionVideo[1]));
   const videoStart = combined.length - Number(motionVideo[1]);
   assert.equal(combined.readUInt16BE(videoStart - 2), 0xffd9);
   assert.equal(combined.toString("ascii", videoStart + 4, videoStart + 8), "ftyp");

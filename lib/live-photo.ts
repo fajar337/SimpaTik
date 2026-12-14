@@ -141,10 +141,13 @@ export async function renderMotionPhoto(source: FileItem, dir: string, start: nu
   const xmp = Buffer.from(`http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/">
   <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
     <rdf:Description rdf:about=""
-      xmlns:Camera="http://ns.google.com/photos/1.0/camera/"
+      xmlns:GCamera="http://ns.google.com/photos/1.0/camera/"
+      xmlns:MiCamera="http://ns.xiaomi.com/photos/1.0/camera/"
       xmlns:Container="http://ns.google.com/photos/1.0/container/"
       xmlns:Item="http://ns.google.com/photos/1.0/container/item/"
-      Camera:MotionPhoto="1" Camera:MotionPhotoVersion="1" Camera:MotionPhotoPresentationTimestampUs="${timestamp}">
+      GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MotionPhotoPresentationTimestampUs="${timestamp}"
+      GCamera:MicroVideoVersion="1" GCamera:MicroVideo="1" GCamera:MicroVideoOffset="${video.length}" GCamera:MicroVideoPresentationTimestampUs="${timestamp}"
+      MiCamera:XMPMeta="&lt;?xml version='1.0' encoding='UTF-8' standalone='yes' ?&gt;">
       <Container:Directory><rdf:Seq>
         <rdf:li rdf:parseType="Resource"><Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary" Item:Length="0" Item:Padding="0"/></rdf:li>
         <rdf:li rdf:parseType="Resource"><Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto" Item:Length="${video.length}"/></rdf:li>
@@ -152,8 +155,12 @@ export async function renderMotionPhoto(source: FileItem, dir: string, start: nu
     </rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>`);
-  const insertAt = image.readUInt16BE(2) === 0xffe0 ? 4 + image.readUInt16BE(4) : 2;
+  // EXIF IFD0 identifies the software without copying camera, location, or timestamps.
+  const software = ascii("Simpatik\0");
+  const exif = bytes(ascii("Exif\0\0MM"), word(42), uint(8), word(1),
+    word(0x0131), word(2), uint(software.length), uint(26), uint(0), software);
   const path = join(dir, "motion-photo.jpg");
-  await writeFile(path, bytes(image.subarray(0, insertAt), word(0xffe1), word(xmp.length + 2), xmp, image.subarray(insertAt), video), { signal });
+  await writeFile(path, bytes(image.subarray(0, 2), word(0xffe1), word(exif.length + 2), exif,
+    word(0xffe1), word(xmp.length + 2), xmp, image.subarray(2), video), { signal });
   return { path, name: `MVIMG_${title}.MP.jpg`, mime: "image/jpeg" };
 }
